@@ -109,7 +109,7 @@ go-job-queue/
 
 - Go 1.26+
 - PostgreSQL 16+
-- Node.js 22+
+- Node.js 26+（`frontend/.node-version` で 26.13.1 を指定）
 
 ### 手順
 
