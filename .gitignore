@@ -35,5 +35,5 @@ go.work.sum
 .DS_Store
 
 # Local-only notes for Claude Code (not shared)
-/CLAUDE.md
+CLAUDE.md
 /docs/
