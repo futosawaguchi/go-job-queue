@@ -1,36 +1,42 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# frontend
 
-## Getting Started
+go-job-queue のダッシュボード画面です（Next.js + TypeScript + Tailwind CSS）。
+Job を一括投入し、Worker が並行処理する様子をリアルタイムに表示します。
+システム全体の説明とセットアップ手順は、リポジトリ直下の [README](../README.md) を参照してください。
 
-First, run the development server:
+## 必要なもの
+
+- Node.js 26（`.node-version` で 26.13.1 を指定。nodenv などを使っていれば自動で切り替わります）
+- 起動済みのバックエンド（`http://localhost:8080`）
+
+## 起動
 
 ```bash
+cp .env.local.example .env.local   # 初回のみ
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+http://localhost:3000 を開きます。
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## 環境変数
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| 変数 | 内容 | 例 |
+|---|---|---|
+| `NEXT_PUBLIC_API_URL` | バックエンド（Go の API サーバー）の URL | `http://localhost:8080` |
 
-## Learn More
+## 画面の動き
 
-To learn more about Next.js, take a look at the following resources:
+1. 投入数（3・6・9・12 個）を選んで「一括投入する」を押すと、`POST /jobs` を同時に送ります
+2. 投入した Job の状態を、0.5 秒ごとに `GET /jobs/:id` で取得して表示します
+3. すべての Job が完了か失敗になったら、取得を止めます
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+画面の実装は `app/page.tsx` にまとまっています。
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## コマンド
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npm run dev     # 開発サーバー（:3000）
+npm run build   # 本番用ビルド
+npm run lint    # ESLint
+```
