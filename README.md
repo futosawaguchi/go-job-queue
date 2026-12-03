@@ -20,7 +20,10 @@ Goの並行処理（goroutine / channel）を活用し、複数のJobを並行�
 - Job の一覧取得（GET /jobs）
 - Worker Pool による並行処理（goroutine × 3）
 - Graceful Shutdown（処理中の Job を安全に完了してから終了）
-- リアルタイムステータス可視化（フロントエンド）
+- Job の一括投入（フロントエンドから 3・6・9・12 個を同時に投入）
+- リアルタイムステータス可視化（フロントエンド。0.5 秒ごとに各 Job の状態を取得）
+
+> Worker の処理はダミーで、Job 1 件につき約 3 秒待つだけです（`internal/worker/worker.go` の `time.Sleep`）。並行処理の様子を目で追えるようにするためで、実際の用途では画像のリサイズやメール送信などの処理に置き換えます。
 
 ## 使用技術
 
@@ -162,8 +165,10 @@ CREATE TABLE jobs (
 
 **5. バックエンドを起動**
 
+リポジトリ直下で実行します（`.env` をカレントディレクトリから読むため）。
+
 ```bash
-go run cmd/server/main.go
+go run ./cmd/server
 ```
 
 **6. フロントエンドを起動**
@@ -188,10 +193,55 @@ go test -v ./internal/worker/...
 並行処理のテスト結果例：
 
 ```
---- PASS: TestWorkerPool_ProcessJob (0.10s)
-    worker_test.go: 最大同時実行数: 3
---- PASS: TestWorkerPool_Concurrency (0.50s)
+--- PASS: TestWorkerPool_ProcessJob (3.00s)
+    worker_test.go:104: 最大同時実行数: 3
+--- PASS: TestWorkerPool_Concurrency (6.10s)
 ```
+
+Worker のダミー処理（1 件約 3 秒）があるため、テスト全体で 10 秒ほどかかります。
+
+## API
+
+### Job を投入する
+
+```bash
+curl -X POST http://localhost:8080/jobs \
+  -H "Content-Type: application/json" \
+  -d '{"type": "test", "payload": "hello"}'
+```
+
+```json
+{"job_id": "ae1f899b-af4e-4daa-b09a-860a351a7b6d", "status": "pending"}
+```
+
+ステータスコードは `202 Accepted` です。Job は DB に保存されたあと Worker Pool に渡され、裏で処理されます。
+
+### Job のステータスを確認する
+
+```bash
+curl http://localhost:8080/jobs/ae1f899b-af4e-4daa-b09a-860a351a7b6d
+```
+
+```json
+{
+  "job_id": "ae1f899b-af4e-4daa-b09a-860a351a7b6d",
+  "type": "test",
+  "payload": "hello",
+  "status": "completed",
+  "created_at": "2026-12-02 23:55:33",
+  "updated_at": "2026-12-02 23:55:36"
+}
+```
+
+`status` は `pending` → `running` → `completed` と変わります。存在しない ID を指定すると `404` を返します。
+
+### Job の一覧を取得する
+
+```bash
+curl http://localhost:8080/jobs
+```
+
+上と同じ形の Job を、作成日時の新しい順に配列で返します。Job が1件もないときは `[]` を返します。
 
 ## Job のライフサイクル
 
