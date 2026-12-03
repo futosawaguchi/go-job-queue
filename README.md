@@ -256,3 +256,7 @@ Worker が処理開始（status: running）
     ↓
 処理完了（status: completed）
 ```
+
+## ライセンス
+
+[MIT License](LICENSE)
